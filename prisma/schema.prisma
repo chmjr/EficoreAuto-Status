@@ -1,0 +1,58 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Vehicle {
+  id            String         @id @default(cuid())
+  plate         String
+  customer      String?
+  issue         String
+  status        VehicleStatus  @default(AGUARDANDO_DIAGNOSTICO)
+  priority      Priority       @default(NORMAL)
+  technician    String?
+  notes         String?
+  lastCheckedAt DateTime       @default(now())
+  deliveredAt   DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  events        StatusEvent[]
+
+  @@index([status])
+  @@index([updatedAt])
+}
+
+model StatusEvent {
+  id          String        @id @default(cuid())
+  vehicleId   String
+  fromStatus  VehicleStatus?
+  toStatus    VehicleStatus
+  note        String?
+  actor       String?
+  createdAt   DateTime      @default(now())
+  vehicle     Vehicle       @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([vehicleId, createdAt])
+}
+
+enum VehicleStatus {
+  AGUARDANDO_DIAGNOSTICO
+  AGUARDANDO_ORCAMENTO
+  AGUARDANDO_LIBERACAO
+  LIBERADO_TECNICO
+  AGUARDANDO_PECA
+  TESTE
+  AVISADO
+  AGUARDANDO_CLIENTE_RETIRAR
+  ENTREGUE
+}
+
+enum Priority {
+  BAIXA
+  NORMAL
+  ALTA
+}
